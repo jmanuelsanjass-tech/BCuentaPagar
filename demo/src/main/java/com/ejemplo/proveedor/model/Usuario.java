@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -41,6 +42,10 @@ public class Usuario {
   @Column(name = "fecha_alta", insertable = false, updatable = false,
       columnDefinition = "timestamp default current_timestamp")
   private LocalDateTime fechaAlta;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "empresa_id")
+  private Empresa empresa;
 
   @ManyToMany(fetch = FetchType.EAGER)
   @JoinTable(

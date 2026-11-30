@@ -2,15 +2,19 @@ package com.ejemplo.proveedor.service;
 
 import com.ejemplo.proveedor.dto.FacturaProveedorRequest;
 import com.ejemplo.proveedor.dto.FacturaProveedorResponse;
+import com.ejemplo.proveedor.model.Empresa;
 import com.ejemplo.proveedor.model.FacturaProveedor;
 import com.ejemplo.proveedor.model.OrdenCompra;
 import com.ejemplo.proveedor.model.Proveedor;
 import com.ejemplo.proveedor.model.RecepcionMercancia;
+import com.ejemplo.proveedor.model.Usuario;
+import com.ejemplo.proveedor.repository.EmpresaRepository;
 import com.ejemplo.proveedor.repository.FacturaProveedorRepository;
 import com.ejemplo.proveedor.repository.OrdenCompraRepository;
 import com.ejemplo.proveedor.repository.PagoRepository;
 import com.ejemplo.proveedor.repository.ProveedorRepository;
 import com.ejemplo.proveedor.repository.RecepcionMercanciaRepository;
+import com.ejemplo.proveedor.repository.UsuarioRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +33,8 @@ public class FacturaProveedorService {
   private final RecepcionMercanciaRepository recepcionRepository;
   private final PagoRepository pagoRepository;
   private final UuidV7Generator uuidV7Generator;
+  private final EmpresaRepository empresaRepository;
+  private final UsuarioRepository usuarioRepository;
 
   public FacturaProveedorService(
       FacturaProveedorRepository repository,
@@ -36,13 +42,17 @@ public class FacturaProveedorService {
       OrdenCompraRepository ordenCompraRepository,
       RecepcionMercanciaRepository recepcionRepository,
       PagoRepository pagoRepository,
-      UuidV7Generator uuidV7Generator) {
+      UuidV7Generator uuidV7Generator,
+      EmpresaRepository empresaRepository,
+      UsuarioRepository usuarioRepository) {
     this.repository = repository;
     this.proveedorRepository = proveedorRepository;
     this.ordenCompraRepository = ordenCompraRepository;
     this.recepcionRepository = recepcionRepository;
     this.pagoRepository = pagoRepository;
     this.uuidV7Generator = uuidV7Generator;
+    this.empresaRepository = empresaRepository;
+    this.usuarioRepository = usuarioRepository;
   }
 
   @Transactional(readOnly = true)
@@ -74,7 +84,7 @@ public class FacturaProveedorService {
             HttpStatus.BAD_REQUEST, "El total no puede ser menor que el monto pagado");
       }
       if (pagoRepository.existsByFactura_Id(id)
-          && (!request.empresaId().equals(factura.getEmpresaId())
+          && (!request.empresaId().equals(factura.getEmpresa().getId())
               || !request.proveedorId().equals(factura.getProveedor().getIdProveedor())
               || !request.moneda().equals(factura.getMoneda()))) {
         throw new ResponseStatusException(
@@ -116,9 +126,9 @@ public class FacturaProveedorService {
           HttpStatus.BAD_REQUEST, "El estado PAGADA se asigna al confirmar el pago total");
     }
     boolean numeroDuplicado = id == null
-        ? repository.existsByEmpresaIdAndProveedor_IdProveedorAndNumeroFactura(
+        ? repository.existsByEmpresa_IdAndProveedor_IdProveedorAndNumeroFactura(
             request.empresaId(), request.proveedorId(), request.numeroFactura().trim())
-        : repository.existsByEmpresaIdAndProveedor_IdProveedorAndNumeroFacturaAndIdNot(
+        : repository.existsByEmpresa_IdAndProveedor_IdProveedorAndNumeroFacturaAndIdNot(
             request.empresaId(), request.proveedorId(), request.numeroFactura().trim(), id);
     if (numeroDuplicado) {
       throw new ResponseStatusException(
@@ -159,14 +169,20 @@ public class FacturaProveedorService {
             HttpStatus.BAD_REQUEST, "La recepción no coincide con el proveedor o moneda");
       }
     }
-    return new Relaciones(proveedor, orden, recepcion);
+    Empresa empresa = empresaRepository.findById(request.empresaId())
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "La empresa indicada no existe"));
+    Usuario creadoPor = usuarioRepository.findById(request.creadoPor())
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "El usuario creador indicado no existe"));
+    return new Relaciones(empresa, proveedor, creadoPor, orden, recepcion);
   }
 
   private void aplicarRequest(
       FacturaProveedor factura,
       FacturaProveedorRequest request,
       Relaciones relaciones) {
-    factura.setEmpresaId(request.empresaId());
+    factura.setEmpresa(relaciones.empresa());
     factura.setNumeroFactura(request.numeroFactura().trim());
     factura.setProveedor(relaciones.proveedor());
     factura.setFechaFactura(request.fechaFactura());
@@ -182,13 +198,13 @@ public class FacturaProveedorService {
         request.estadoConciliacion() == null ? "PENDIENTE" : request.estadoConciliacion());
     factura.setAprobadoPagoPor(request.aprobadoPagoPor());
     factura.setAprobadoPagoEn(request.aprobadoPagoEn());
-    factura.setCreadoPor(request.creadoPor());
+    factura.setCreadoPor(relaciones.creadoPor());
   }
 
   private FacturaProveedorResponse toResponse(FacturaProveedor factura) {
     return new FacturaProveedorResponse(
         factura.getId(),
-        factura.getEmpresaId(),
+        factura.getEmpresa().getId(),
         factura.getNumeroFactura(),
         factura.getProveedor().getIdProveedor(),
         factura.getFechaFactura(),
@@ -206,9 +222,10 @@ public class FacturaProveedorService {
         factura.getAprobadoPagoPor(),
         factura.getAprobadoPagoEn(),
         factura.getCreadoEn(),
-        factura.getCreadoPor());
+        factura.getCreadoPor().getIdUsuario());
   }
 
   private record Relaciones(
-      Proveedor proveedor, OrdenCompra orden, RecepcionMercancia recepcion) {}
+      Empresa empresa, Proveedor proveedor, Usuario creadoPor,
+      OrdenCompra orden, RecepcionMercancia recepcion) {}
 }

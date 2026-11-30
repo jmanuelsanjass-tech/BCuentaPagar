@@ -116,6 +116,18 @@ Las líneas se administran dentro de la orden:
 
 El cuerpo de línea acepta `numeroLinea`, `descripcion`, `cantidadOrdenada`, `precioUnitario`, `cantidadRecibida` y `cuentaContableId`. La cantidad ordenada debe ser mayor que cero; los importes y cantidades no pueden ser negativos. El número de línea debe ser único dentro de la orden. `cantidadRecibida` se inicializa en cero si se omite. Al crear, actualizar o eliminar una línea, el servicio recalcula `montoTotal` como la suma de cantidad ordenada por precio unitario. Las operaciones de línea también verifican que existan la orden y la cuenta contable referenciadas.
 
+### Compras e items de compra
+
+Las rutas `/api/compras/**` y `/api/detalle-compras/**` requieren `ADMIN`, `COMPRAS` o `INVENTARIOS`.
+
+- Compras: `GET /api/compras`, `GET /api/compras/{id}`, `POST /api/compras`, `PUT /api/compras/{id}` y `DELETE /api/compras/{id}`.
+- Detalles: `GET /api/detalle-compras`, `GET /api/detalle-compras/{id}`, `POST /api/detalle-compras`, `PUT /api/detalle-compras/{id}` y `DELETE /api/detalle-compras/{id}`.
+- Consultar detalles de una compra: `GET /api/compras/{id}/detalles`.
+
+El request de compra recibe `folioCompra`, `idProveedor`, `fechaCompra`, `iva`, `metodoPago`, `estatus` y `observaciones`. La fecha usa el día actual si se omite; IVA inicia en cero, método en `CREDITO` y estatus en `PENDIENTE`. Folio único; métodos permitidos: `CONTADO`, `CREDITO`, `TRANSFERENCIA` y `TARJETA`; estatus: `PENDIENTE`, `RECIBIDA`, `CANCELADA` y `PAGADA`. Subtotal y total son calculados por el servicio, no se reciben en el request.
+
+El request de detalle recibe `idCompra`, `idProducto`, `cantidad` y `costoUnitario`. Cantidad y costo deben ser mayores que cero. El subtotal de línea se calcula como cantidad por costo unitario; al crear, actualizar o borrar una línea se recalculan el subtotal de la compra y su total (subtotal más IVA). El borrado de una compra elimina sus detalles mediante la llave foránea en cascada. El usuario y fecha de auditoría se generan en el backend.
+
 ### Recepciones, facturas de proveedor, pagos y políticas
 
 Permisos:
@@ -214,12 +226,13 @@ Asegúrate de definir las variables de entorno necesarias antes de iniciar la ap
 - `PUT /api/clientes/{id}`
 - `DELETE /api/clientes/{id}`
 
+El request admite `limiteCredito` con precisión de hasta 16 dígitos enteros y 2 decimales; debe ser mayor o igual a cero. Si se omite, se guarda `0.00`. Las respuestas CRUD incluyen el valor. En bases existentes, aplica `demo/src/main/resources/db/manual/alter_clientes_limite_credito.sql` antes del despliegue.
+
 ### Productos
 
 - `GET /api/productos`
 - `GET /api/productos/buscar?nombre={valor}`
 - `GET /api/productos/buscar/predictivo?nombre={valor}` (también acepta `termino`; coincidencias por nombre o código de barras; mínimo 2 caracteres)
-- `GET /api/productos/categoria?categoria={Abarrotes|Lácteos|Frutería}`
 - `GET /api/productos/id/{id}`
 - `GET /api/productos/{codigoBarras}`
 - `POST /api/productos`
@@ -228,7 +241,28 @@ Asegúrate de definir las variables de entorno necesarias antes de iniciar la ap
 - `DELETE /api/productos/id/{id}`
 - `DELETE /api/productos/{codigoBarras}`
 
-Los productos se persisten en `inventario`. El código de barras es único; las categorías permitidas son `Abarrotes`, `Lácteos` y `Frutería`. Si se omiten, categoría, stock y estado toman por defecto `Abarrotes`, `0` y `activo`. El precio debe ser mayor que cero y el stock no puede ser negativo.
+Los productos se persisten en `public.inventarios`. El request acepta `codigoProducto`, `codigoBarras`, `nombre`, `descripcion`, `marca`, `precio`, `stock`, `unidadMedida`, `idProveedor`, `estado`, `activo`, `usuarioAuditoria` y `qrCode`. Los dos códigos son únicos; si no se envía `codigoProducto`, se toma `codigoBarras`. `stock` usa `0`, unidad `PIEZA`, estado `activo` y `activo` verdadero por defecto. El precio debe ser mayor que cero y el stock no puede ser negativo. `categoria` ya no pertenece al esquema actualizado.
+
+### Catálogos de inventario
+
+Los CRUD de las tablas de inventario se exponen bajo estos recursos (requieren rol `ADMIN` o `INVENTARIOS`):
+
+| Tabla | Recurso |
+| --- | --- |
+| `inventarios` | `/api/inventarios` |
+| `producto_variante` | `/api/producto-variantes` |
+| `almacenes` | `/api/almacenes` |
+| `proveedor_almacen` | `/api/proveedor-almacen` |
+| `inventario_almacen` | `/api/inventario-almacen` |
+| `atributos_producto` | `/api/atributos-producto` |
+| `atributo_valor` | `/api/atributo-valores` |
+| `producto_variante_atributo` | `/api/producto-variante-atributos` |
+
+Cada recurso tiene `GET` para listar y consultar por ID, `POST` para crear, `PUT /{id}` para actualizar y `DELETE /{id}` para eliminar. En la tabla de unión, la clave compuesta se consulta, actualiza y elimina con `/{idVariante}/{idValor}`; para crear se envían ambos campos en el JSON. Las referencias a producto, proveedor, almacén, variante y atributo deben existir.
+
+El recurso `/api/proveedor-almacen` admite filtros opcionales `idProveedor` e `idAlmacen`. El request acepta ambos IDs, `proveedorPreferente`, `plazoEntregaDias`, `observaciones` y `activo`; la pareja proveedor-almacén debe ser única. `proveedorPreferente` inicia en `false`, `activo` en `true` y `plazoEntregaDias`, cuando se envía, no puede ser negativo.
+
+El recurso `/api/inventarios` ofrece el CRUD directo de la misma tabla, con los campos y validaciones del esquema actualizado. Aplica la migración correspondiente antes de desplegar sobre una base que tenga la definición anterior.
 
 ### Proveedores
 

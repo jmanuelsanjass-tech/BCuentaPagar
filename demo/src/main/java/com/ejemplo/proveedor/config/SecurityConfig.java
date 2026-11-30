@@ -96,11 +96,18 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "INVENTARIOS", "VENTAS")
                         .requestMatchers("/api/inventarios/**", "/api/productos/**")
                         .hasAnyRole("ADMIN", "INVENTARIOS")
+                        .requestMatchers("/api/producto-variantes/**", "/api/almacenes/**",
+                            "/api/inventario-almacen/**", "/api/atributos-producto/**",
+                            "/api/atributo-valores/**", "/api/producto-variante-atributos/**",
+                            "/api/proveedor-almacen/**")
+                        .hasAnyRole("ADMIN", "INVENTARIOS")
 
                         .requestMatchers("/api/proveedores/**").hasAnyRole("ADMIN", "INVENTARIOS")
                         .requestMatchers("/api/cuentas-contables/**")
                         .hasAnyRole("ADMIN", "COMPRAS", "CONTABILIDAD", "INVENTARIOS")
                         .requestMatchers("/api/ordenes-compra/**")
+                        .hasAnyRole("ADMIN", "COMPRAS", "INVENTARIOS")
+                        .requestMatchers("/api/compras/**", "/api/detalle-compras/**")
                         .hasAnyRole("ADMIN", "COMPRAS", "INVENTARIOS")
                         .requestMatchers("/api/recepciones-mercancia/**")
                         .hasAnyRole("ADMIN", "RECEPCION", "INVENTARIOS")

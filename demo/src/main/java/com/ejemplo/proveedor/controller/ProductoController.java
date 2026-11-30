@@ -48,23 +48,6 @@ public class ProductoController {
     return ResponseEntity.ok(service.buscarPredictivo(criterio));
   }
 
-  @GetMapping("/categoria")
-  public ResponseEntity<List<Producto>> buscarPorCategoria(@RequestParam String categoria) {
-    // CORREGIDO: Lista actualizada con las 5 categorías reales
-    List<String> categoriasValidas = List.of(
-        "Abarrotes secos y enlatados",
-        "Refrigerados y lácteos",
-        "Frutas, verduras y panadería",
-        "Bebidas y botanas",
-        "Limpieza e higiene personal"
-    );
-    
-    if (categoria.isBlank() || !categoriasValidas.contains(categoria.trim())) {
-      return ResponseEntity.badRequest().build();
-    }
-    return ResponseEntity.ok(service.buscarPorCategoria(categoria));
-  }
-
   @GetMapping("/id/{idProducto}")
   public ResponseEntity<Producto> obtenerPorId(@PathVariable Long idProducto) {
     return service.obtener(idProducto)

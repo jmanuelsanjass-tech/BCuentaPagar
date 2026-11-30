@@ -34,7 +34,7 @@ public class BitacoraAuditoria {
   private String operacion;
 
   @Column(name = "registro_id", nullable = false)
-  private UUID registroId;
+  private String registroId;
 
   @JdbcTypeCode(SqlTypes.JSON)
   @Column(name = "datos_anteriores")

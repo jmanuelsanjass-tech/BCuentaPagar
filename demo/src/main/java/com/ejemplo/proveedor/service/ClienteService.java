@@ -4,6 +4,7 @@ import com.ejemplo.proveedor.dto.ClienteRequest;
 import com.ejemplo.proveedor.dto.ClienteResponse;
 import com.ejemplo.proveedor.model.Cliente;
 import com.ejemplo.proveedor.repository.ClienteRepository;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import jakarta.persistence.EntityManager;
@@ -70,6 +71,8 @@ public class ClienteService {
     }
     cliente.setHistorialCompras(request.historialCompras());
     cliente.setQrCode(request.qrCode());
+    cliente.setLimiteCredito(request.limiteCredito() == null
+      ? BigDecimal.ZERO.setScale(2) : request.limiteCredito());
   }
 
   private ClienteResponse cargar(Long id) {
@@ -91,7 +94,8 @@ public class ClienteService {
         cliente.getHistorialCompras(),
         cliente.getFechaAuditoria(),
         cliente.getUsuarioAuditoria(),
-        cliente.getQrCode());
+        cliente.getQrCode(),
+        cliente.getLimiteCredito());
   }
 
   public List<Cliente> buscarPorNombreOId(String q) {

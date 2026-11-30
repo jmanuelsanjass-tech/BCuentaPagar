@@ -9,10 +9,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface FacturaProveedorRepository extends JpaRepository<FacturaProveedor, UUID> {
 
-  boolean existsByEmpresaIdAndProveedor_IdProveedorAndNumeroFactura(
+  boolean existsByEmpresa_IdAndProveedor_IdProveedorAndNumeroFactura(
       UUID empresaId, Long proveedorId, String numeroFactura);
 
-  boolean existsByEmpresaIdAndProveedor_IdProveedorAndNumeroFacturaAndIdNot(
+  boolean existsByEmpresa_IdAndProveedor_IdProveedorAndNumeroFacturaAndIdNot(
       UUID empresaId, Long proveedorId, String numeroFactura, UUID id);
 
   boolean existsByRecepcion_Id(UUID recepcionId);

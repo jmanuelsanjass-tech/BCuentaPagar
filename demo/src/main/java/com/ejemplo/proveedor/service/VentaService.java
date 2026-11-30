@@ -11,6 +11,7 @@ import com.ejemplo.proveedor.model.VentaDetalle;
 import com.ejemplo.proveedor.repository.VentaRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.Normalizer;
 import java.util.List;
 import java.util.Optional;
 import jakarta.persistence.EntityManager;
@@ -27,7 +28,7 @@ public class VentaService {
 
   private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999.99");
   private static final String PAYMENT_CASH = "Pesos";
-  private static final String PAYMENT_CREDIT_CARD = "Tarjeta de Crédito";
+  private static final String PAYMENT_CREDIT_CARD = "Tarjeta Credito";
 
   private final VentaRepository repository;
 
@@ -169,19 +170,26 @@ public class VentaService {
     String tipoMoneda = tipoMonedaRequest == null || tipoMonedaRequest.isBlank()
         ? PAYMENT_CASH
         : tipoMonedaRequest.trim();
+    String tipoNormalizado = Normalizer.normalize(tipoMoneda, Normalizer.Form.NFD)
+        .replaceAll("\\p{M}+", "");
+    if ("tarjeta de credito".equalsIgnoreCase(tipoNormalizado)) {
+      tipoMoneda = PAYMENT_CREDIT_CARD;
+    } else if (PAYMENT_CASH.equalsIgnoreCase(tipoMoneda)) {
+      tipoMoneda = PAYMENT_CASH;
+    }
     if (PAYMENT_CREDIT_CARD.equals(tipoMoneda)) {
       return new PagoVenta(total, BigDecimal.ZERO.setScale(2), tipoMoneda);
     }
     if (!PAYMENT_CASH.equals(tipoMoneda)) {
       throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST, "El tipo de pago debe ser Pesos o Tarjeta de Crédito");
+          HttpStatus.BAD_REQUEST, "El tipo de pago debe ser Pesos o Tarjeta de Credito");
     }
 
     BigDecimal montoRecibido = montoRecibidoRequest == null
         ? total
         : montoRecibidoRequest.setScale(2, RoundingMode.HALF_UP);
     if (montoRecibido.compareTo(total) < 0) {
-      throw new ResponseStatusException(
+    throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "El monto recibido no puede ser menor que el total");
     }
     BigDecimal montoSobrante = montoRecibido.subtract(total).setScale(2, RoundingMode.HALF_UP);

@@ -11,8 +11,10 @@ import java.util.Optional;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ProductoService {
@@ -43,11 +45,6 @@ public class ProductoService {
   }
 
   @Transactional(readOnly = true)
-  public List<Producto> buscarPorCategoria(String categoria) {
-    return repository.findByCategoriaIgnoreCase(categoria.trim());
-  }
-
-  @Transactional(readOnly = true)
   public Optional<Producto> obtener(Long idProducto) {
     return repository.findById(idProducto);
   }
@@ -62,43 +59,9 @@ public Producto crear(
         ProductoRequest request) {
 
     Producto producto = new Producto();
-
-    producto.setCodigoBarras(
-        request.codigoBarras());
-
-    producto.setNombre(
-        request.nombre());
-
-    producto.setDescripcion(
-        request.descripcion());
-
-    producto.setCategoria(
-        request.categoria());
-
-    producto.setPrecio(
-        request.precio());
-
-    producto.setStock(
-        request.stock());
-
-    producto.setEstado(
-        request.estado());
-
-    if (request.idProveedor() != null) {
-
-        Proveedor proveedor =
-            proveedorRepository.findById(
-                request.idProveedor())
-            .orElseThrow(() ->
-                new RuntimeException(
-                    "Proveedor no encontrado"));
-
-        producto.setProveedor(
-            proveedor);
-    }
-
-    return repository.saveAndFlush(
-        producto);
+    aplicarRequest(producto, request);
+    validarUnicidad(producto);
+    return repository.saveAndFlush(producto);
 }
 
   @Transactional
@@ -107,43 +70,9 @@ public Producto crear(
         ProductoRequest request) {
 return repository.findById(idProducto)
     .map(producto -> {
-
-        producto.setCodigoBarras(
-            request.codigoBarras());
-
-        producto.setNombre(
-            request.nombre());
-
-        producto.setDescripcion(
-            request.descripcion());
-
-        producto.setCategoria(
-            request.categoria());
-
-        producto.setPrecio(
-            request.precio());
-
-        producto.setStock(
-            request.stock());
-
-        producto.setEstado(
-            request.estado());
-
-        if (request.idProveedor() != null) {
-
-            Proveedor proveedor =
-                proveedorRepository.findById(
-                    request.idProveedor())
-                .orElseThrow(() ->
-                    new RuntimeException(
-                        "Proveedor no encontrado"));
-
-            producto.setProveedor(
-                proveedor);
-        }
-
-        return repository.saveAndFlush(
-            producto);
+    aplicarRequest(producto, request);
+    validarUnicidad(producto);
+    return repository.saveAndFlush(producto);
     });
   }
 
@@ -152,6 +81,7 @@ return repository.findById(idProducto)
   public Optional<Producto> actualizarPorCodigoBarras(String codigoBarras, Producto datos) {
     return repository.findByCodigoBarras(codigoBarras).map(producto -> {
       aplicarDatos(producto, datos);
+      validarUnicidad(producto);
       return repository.saveAndFlush(producto);
     });
   }
@@ -175,14 +105,17 @@ return repository.findById(idProducto)
   private void aplicarDatos(Producto producto, Producto datos) {
     producto.setNombre(datos.getNombre());
     producto.setDescripcion(datos.getDescripcion());
-    producto.setCategoria(datos.getCategoria() == null ? "Abarrotes secos y enlatados" : datos.getCategoria());
+    producto.setCodigoProducto(datos.getCodigoProducto() == null
+      ? datos.getCodigoBarras() : datos.getCodigoProducto());
+    producto.setMarca(datos.getMarca());
+    producto.setUnidadMedida(datos.getUnidadMedida() == null ? "PIEZA" : datos.getUnidadMedida());
     producto.setPrecio(datos.getPrecio());
     producto.setStock(datos.getStock() == null ? 0 : datos.getStock());
     producto.setEstado(datos.getEstado() == null ? "activo" : datos.getEstado());
+    producto.setActivo(datos.getActivo() == null ? "activo".equals(producto.getEstado()) : datos.getActivo());
     producto.setCodigoBarras(datos.getCodigoBarras());
     producto.setUsuarioAuditoria(usuarioAutenticado());
     producto.setQrCode(datos.getQrCode());
-    producto.setProveedor(datos.getProveedor());
 
     // LÓGICA PARA ASIGNAR EL PROVEEDOR
     if (datos.getProveedor() != null && datos.getProveedor().getIdProveedor() != null) {
@@ -192,6 +125,68 @@ return repository.findById(idProducto)
       producto.setProveedor(proveedor);
     } else {
       producto.setProveedor(null);
+    }
+  }
+
+  private void aplicarRequest(Producto producto, ProductoRequest request) {
+    if (request.codigoBarras() == null || request.codigoBarras().isBlank()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El código de barras es obligatorio");
+    }
+    String codigoProducto = request.codigoProducto() == null || request.codigoProducto().isBlank()
+        ? request.codigoBarras() : request.codigoProducto();
+    if (request.nombre() == null || request.nombre().isBlank()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre es obligatorio");
+    }
+    if (request.precio() == null || request.precio().signum() <= 0) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El precio debe ser mayor que cero");
+    }
+
+    String estado = request.estado() == null ? "activo" : request.estado();
+    if (!estado.matches("activo|inactivo")) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El estado debe ser activo o inactivo");
+    }
+    producto.setCodigoProducto(codigoProducto.trim());
+    producto.setCodigoBarras(request.codigoBarras().trim());
+    producto.setNombre(request.nombre().trim());
+    producto.setDescripcion(request.descripcion());
+    producto.setCategoria(request.categoria());
+    producto.setMarca(request.marca());
+    producto.setUnidadMedida(request.unidadMedida() == null ? "PIEZA" : request.unidadMedida());
+    producto.setPrecio(request.precio());
+    producto.setStock(request.stock() == null ? 0 : request.stock());
+    producto.setEstado(estado);
+    producto.setActivo(request.activo() == null ? "activo".equals(estado) : request.activo());
+    producto.setQrCode(request.qrCode());
+    producto.setUsuarioAuditoria(usuarioAutenticado());
+
+    if (request.idProveedor() == null) {
+      producto.setProveedor(null);
+    } else {
+      Proveedor proveedor = proveedorRepository.findById(request.idProveedor())
+          .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proveedor no encontrado"));
+      producto.setProveedor(proveedor);
+    }
+    if (producto.getStock() < 0) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El stock no puede ser negativo");
+    }
+    if (producto.getUnidadMedida().isBlank() || producto.getUnidadMedida().length() > 20) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La unidad de medida es obligatoria y admite hasta 20 caracteres");
+    }
+  }
+
+  private void validarUnicidad(Producto producto) {
+    Long id = producto.getIdProducto();
+    boolean codigoDuplicado = id == null
+        ? repository.existsByCodigoProducto(producto.getCodigoProducto())
+        : repository.existsByCodigoProductoAndIdProductoNot(producto.getCodigoProducto(), id);
+    if (codigoDuplicado) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "El código de producto ya existe");
+    }
+    boolean barrasDuplicado = id == null
+        ? repository.existsByCodigoBarras(producto.getCodigoBarras())
+        : repository.existsByCodigoBarrasAndIdProductoNot(producto.getCodigoBarras(), id);
+    if (barrasDuplicado) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "El código de barras ya existe");
     }
   }
 

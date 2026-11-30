@@ -110,7 +110,7 @@ public class PagoService {
         : facturaRepository.findById(request.facturaId())
             .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND, "No existe la factura indicada"));
-    if (factura != null && (!factura.getEmpresaId().equals(request.empresaId())
+    if (factura != null && (!factura.getEmpresa().getId().equals(request.empresaId())
         || !factura.getProveedor().getIdProveedor().equals(proveedor.getIdProveedor())
         || !factura.getMoneda().equals(request.moneda()))) {
       throw new ResponseStatusException(

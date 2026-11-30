@@ -8,7 +8,7 @@ public record BitacoraAuditoriaResponse(
     Long id,
     String tabla,
     String operacion,
-    UUID registroId,
+    String registroId,
     Map<String, Object> datosAnteriores,
     Map<String, Object> datosNuevos,
     OffsetDateTime cambiadoEn,

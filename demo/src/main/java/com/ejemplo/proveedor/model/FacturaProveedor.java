@@ -26,8 +26,9 @@ public class FacturaProveedor {
   @Column(name = "id", nullable = false)
   private UUID id;
 
-  @Column(name = "empresa_id", nullable = false)
-  private UUID empresaId;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "empresa_id", nullable = false)
+  private Empresa empresa;
 
   @Column(name = "numero_factura", nullable = false, length = 50)
   private String numeroFactura;
@@ -86,6 +87,7 @@ public class FacturaProveedor {
   @Column(name = "creado_en", nullable = false, insertable = false, updatable = false)
   private OffsetDateTime creadoEn;
 
-  @Column(name = "creado_por", nullable = false)
-  private UUID creadoPor;
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "creado_por", nullable = false)
+  private Usuario creadoPor;
 }

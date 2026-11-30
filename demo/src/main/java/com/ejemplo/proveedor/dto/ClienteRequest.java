@@ -1,5 +1,8 @@
 package com.ejemplo.proveedor.dto;
 
+import java.math.BigDecimal;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -23,5 +26,6 @@ public record ClienteRequest(
         String estadoDireccion,
     @Pattern(regexp = "activo|inactivo|prospecto") String estado,
     String historialCompras,
-    byte[] qrCode) {
+    byte[] qrCode,
+    @DecimalMin(value = "0.00") @Digits(integer = 16, fraction = 2) BigDecimal limiteCredito) {
 }

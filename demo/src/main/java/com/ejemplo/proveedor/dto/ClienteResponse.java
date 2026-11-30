@@ -1,5 +1,6 @@
 package com.ejemplo.proveedor.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -15,5 +16,6 @@ public record ClienteResponse(
     String historialCompras,
     LocalDateTime fechaAuditoria,
     String usuarioAuditoria,
-    byte[] qrCode) {
+    byte[] qrCode,
+    BigDecimal limiteCredito) {
 }

@@ -30,5 +30,5 @@ public record FacturaProveedorRequest(
         String estadoConciliacion,
     UUID aprobadoPagoPor,
     OffsetDateTime aprobadoPagoEn,
-    @NotNull UUID creadoPor) {
+    @NotNull Long creadoPor) {
 }

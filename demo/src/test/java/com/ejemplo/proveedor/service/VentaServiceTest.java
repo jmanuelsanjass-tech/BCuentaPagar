@@ -26,6 +26,15 @@ class VentaServiceTest {
 
     assertEquals(new BigDecimal("84.50"), pago.montoRecibido());
     assertEquals(new BigDecimal("0.00"), pago.montoSobrante());
+    assertEquals("Tarjeta Credito", pago.tipoMoneda());
+  }
+
+  @Test
+  void calcularPagoNormalizaLaTarjetaAlLiteralAceptadoPorLaBaseDeDatos() {
+    VentaService.PagoVenta pago = VentaService.calcularPago(
+        new BigDecimal("84.50"), new BigDecimal("100.00"), "Tarjeta Credito");
+
+    assertEquals("Tarjeta Credito", pago.tipoMoneda());
   }
 
   @Test

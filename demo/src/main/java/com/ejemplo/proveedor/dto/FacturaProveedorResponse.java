@@ -25,5 +25,5 @@ public record FacturaProveedorResponse(
     UUID aprobadoPagoPor,
     OffsetDateTime aprobadoPagoEn,
     OffsetDateTime creadoEn,
-    UUID creadoPor) {
+    Long creadoPor) {
 }

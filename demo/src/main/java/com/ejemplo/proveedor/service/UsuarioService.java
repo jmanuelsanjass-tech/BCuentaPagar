@@ -4,8 +4,10 @@ import com.ejemplo.proveedor.dto.RolResponse;
 import com.ejemplo.proveedor.dto.UsuarioCreateRequest;
 import com.ejemplo.proveedor.dto.UsuarioResponse;
 import com.ejemplo.proveedor.dto.UsuarioUpdateRequest;
+import com.ejemplo.proveedor.model.Empresa;
 import com.ejemplo.proveedor.model.Rol;
 import com.ejemplo.proveedor.model.Usuario;
+import com.ejemplo.proveedor.repository.EmpresaRepository;
 import com.ejemplo.proveedor.repository.RolRepository;
 import com.ejemplo.proveedor.repository.UsuarioRepository;
 import com.ejemplo.proveedor.security.SecurityRoles;
@@ -26,6 +28,7 @@ public class UsuarioService {
 
   private final UsuarioRepository usuarioRepository;
   private final RolRepository rolRepository;
+  private final EmpresaRepository empresaRepository;
   private final PasswordEncoder passwordEncoder;
   private final BitacoraUsuarioService bitacora;
 
@@ -35,10 +38,12 @@ public class UsuarioService {
   public UsuarioService(
       UsuarioRepository usuarioRepository,
       RolRepository rolRepository,
+      EmpresaRepository empresaRepository,
       PasswordEncoder passwordEncoder,
       BitacoraUsuarioService bitacora) {
     this.usuarioRepository = usuarioRepository;
     this.rolRepository = rolRepository;
+    this.empresaRepository = empresaRepository;
     this.passwordEncoder = passwordEncoder;
     this.bitacora = bitacora;
   }
@@ -64,6 +69,7 @@ public class UsuarioService {
     usuario.setUsername(username);
     usuario.setPassword(passwordEncoder.encode(request.password()));
     usuario.setActivo(request.activo() == null || request.activo());
+    usuario.setEmpresa(resolverEmpresa(request.empresaId()));
     if (request.roles() != null) {
       usuario.setRoles(resolverRoles(request.roles()));
     }
@@ -102,6 +108,7 @@ public class UsuarioService {
       if (request.roles() != null) {
         usuario.setRoles(resolverRoles(request.roles()));
       }
+      usuario.setEmpresa(resolverEmpresa(request.empresaId(), true));
 
       Usuario guardado = usuarioRepository.saveAndFlush(usuario);
       entityManager.refresh(guardado);
@@ -176,6 +183,18 @@ public class UsuarioService {
     return new HashSet<>(roles);
   }
 
+  private Empresa resolverEmpresa(java.util.UUID empresaId) {
+    if (empresaId == null) return null;
+    return empresaRepository.findById(empresaId)
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "La empresa indicada no existe"));
+  }
+
+  private Empresa resolverEmpresa(java.util.UUID empresaId, boolean permitirNulo) {
+    if (empresaId == null) return permitirNulo ? null : resolverEmpresa(null);
+    return resolverEmpresa(empresaId);
+  }
+
   private UsuarioResponse toResponse(Usuario usuario) {
     List<RolResponse> roles = usuario.getRoles().stream()
         .sorted((left, right) -> left.getIdRol().compareTo(right.getIdRol()))
@@ -186,6 +205,7 @@ public class UsuarioService {
         usuario.getUsername(),
         usuario.isActivo(),
         usuario.getFechaAlta(),
+        usuario.getEmpresa() == null ? null : usuario.getEmpresa().getId(),
         roles);
   }
 
