@@ -19,7 +19,7 @@ El backend permite:
 
 ## Stack tecnológico
 
-- Java 21
+- Java 25 (LTS)
 - Spring Boot 4.2.0-SNAPSHOT
 - Spring Web
 - Spring Data JPA
@@ -243,12 +243,25 @@ El request admite `limiteCredito` con precisión de hasta 16 dígitos enteros y 
 
 Los productos se persisten en `public.inventarios`. El request acepta `codigoProducto`, `codigoBarras`, `nombre`, `descripcion`, `marca`, `precio`, `stock`, `unidadMedida`, `idProveedor`, `estado`, `activo`, `usuarioAuditoria` y `qrCode`. Los dos códigos son únicos; si no se envía `codigoProducto`, se toma `codigoBarras`. `stock` usa `0`, unidad `PIEZA`, estado `activo` y `activo` verdadero por defecto. El precio debe ser mayor que cero y el stock no puede ser negativo. `categoria` ya no pertenece al esquema actualizado.
 
+### Alertas de stock
+
+El backend publica alertas en tiempo real con PostgreSQL `pg_notify`, Spring WebSocket STOMP y el tópico `/topic/stock-alerts`.
+
+- Ejecuta una vez `demo/src/main/resources/db/manual/create_stock_alert_trigger.sql` sobre PostgreSQL antes de iniciar el listener.
+- El trigger `trg_inventarios_stock_alert` se dispara después de insertar o actualizar `stock` o `stock_min` en `public.inventarios`.
+- Inserta una alerta cuando el producto nuevo cumple el mínimo. En actualizaciones evita repetir una alerta si el stock continúa bajo y vuelve a notificar al cruzar el mínimo, cambiar `stock_min` o alcanzar stock cero.
+- El listener `StockAlertListener` ejecuta `LISTEN stock_alert`, reintenta la conexión a PostgreSQL cada 3 segundos si se pierde y publica el payload recibido mediante `StockAlertPushService`.
+- El mensaje incluye `severity`, `id_producto`, `codigo_producto`, `nombre`, `stock_actual`, `stock_min`, `id_proveedor` y `mensaje`. La severidad es `critical` a cero o menos y `warning` entre el mínimo y uno positivo.
+
+El endpoint WebSocket se configura en `/ws-native`. Los usuarios con `ADMIN` o `INVENTARIOS` pueden recibir el tópico desde el frontend. CORS y credenciales deben permitir el origen del frontend; la aplicación debe iniciarse con una conexión válida a PostgreSQL para activar el listener.
+
 ### Catálogos de inventario
 
 Los CRUD de las tablas de inventario se exponen bajo estos recursos (requieren rol `ADMIN` o `INVENTARIOS`):
 
 | Tabla | Recurso |
 | --- | --- |
+| `"Universo"` | `/api/universo` |
 | `inventarios` | `/api/inventarios` |
 | `producto_variante` | `/api/producto-variantes` |
 | `almacenes` | `/api/almacenes` |
@@ -261,6 +274,8 @@ Los CRUD de las tablas de inventario se exponen bajo estos recursos (requieren r
 Cada recurso tiene `GET` para listar y consultar por ID, `POST` para crear, `PUT /{id}` para actualizar y `DELETE /{id}` para eliminar. En la tabla de unión, la clave compuesta se consulta, actualiza y elimina con `/{idVariante}/{idValor}`; para crear se envían ambos campos en el JSON. Las referencias a producto, proveedor, almacén, variante y atributo deben existir.
 
 El recurso `/api/proveedor-almacen` admite filtros opcionales `idProveedor` e `idAlmacen`. El request acepta ambos IDs, `proveedorPreferente`, `plazoEntregaDias`, `observaciones` y `activo`; la pareja proveedor-almacén debe ser única. `proveedorPreferente` inicia en `false`, `activo` en `true` y `plazoEntregaDias`, cuando se envía, no puede ser negativo.
+
+El recurso `/api/universo` ofrece CRUD por ID. Además, `PUT /api/universo/actualizar-por-numeros` recibe `R1` a `R6`, `FECHA` en formato `dd/MM/yyyy` y `BOLSE`; busca la fila donde `numero_1` a `numero_6` coincidan respectivamente con `R1` a `R6`, y actualiza `indicador=true`, `fecha=FECHA` y `cantidad=BOLSE`. Por ejemplo: `{"R1":1,"R2":2,"R3":3,"R4":4,"R5":5,"R6":6,"FECHA":"09/12/2026","BOLSE":7}`. Devuelve `404` si no existe esa fila. En producción, crea la tabla ejecutando `demo/src/main/resources/db/manual/create_universo.sql`; para una base existente con `fecha` como texto `dd/MM/yyyy`, ejecuta `demo/src/main/resources/db/manual/alter_universo_fecha_to_date.sql`.
 
 El recurso `/api/inventarios` ofrece el CRUD directo de la misma tabla, con los campos y validaciones del esquema actualizado. Aplica la migración correspondiente antes de desplegar sobre una base que tenga la definición anterior.
 

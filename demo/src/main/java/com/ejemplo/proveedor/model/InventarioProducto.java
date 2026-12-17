@@ -39,17 +39,25 @@ public class InventarioProducto {
   private String nombre;
   @Column(name = "descripcion", columnDefinition = "text")
   private String descripcion;
-  @Size(max = 100) @Column(name = "marca", length = 100)
-  private String marca;
+  @Digits(integer = 9, fraction = 3)
+  @Column(name = "peso", precision = 12, scale = 3)
+  private BigDecimal peso;
   @NotNull @DecimalMin(value = "0.00", inclusive = false) @Digits(integer = 10, fraction = 2)
   @Column(name = "precio", nullable = false, precision = 12, scale = 2)
   private BigDecimal precio;
   @NotNull @Min(0) @Column(name = "stock", nullable = false)
   private Integer stock = 0;
+  @NotNull @Min(0) @Column(name = "stock_min", nullable = false)
+  private Integer stockMin = 0;
+  @NotNull @DecimalMin("0.00") @Digits(integer = 10, fraction = 2)
+  @Column(name = "costo_unitario", nullable = false, precision = 12, scale = 2)
+  private BigDecimal costoUnitario = BigDecimal.ZERO;
   @NotBlank @Size(max = 20) @Column(name = "unidad_medida", nullable = false, length = 20)
   private String unidadMedida = "PIEZA";
   @Column(name = "id_proveedor")
   private Long idProveedor;
+  @Column(name = "id_producto_variant")
+  private Long idProductoVariant;
   @Pattern(regexp = "activo|inactivo") @Size(max = 20) @Column(name = "estado", length = 20)
   private String estado = "activo";
   @NotNull @Column(name = "activo", nullable = false)
@@ -77,6 +85,8 @@ public class InventarioProducto {
     if (creadoEn == null) creadoEn = ahora;
     actualizadoEn = ahora;
     if (stock == null) stock = 0;
+    if (stockMin == null) stockMin = 0;
+    if (costoUnitario == null) costoUnitario = BigDecimal.ZERO;
     if (unidadMedida == null) unidadMedida = "PIEZA";
     if (estado == null) estado = "activo";
     if (activo == null) activo = true;

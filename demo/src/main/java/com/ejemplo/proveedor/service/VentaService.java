@@ -3,6 +3,7 @@ package com.ejemplo.proveedor.service;
 import com.ejemplo.proveedor.dto.VentaDetalleRequest;
 import com.ejemplo.proveedor.dto.VentaDetalleResponse;
 import com.ejemplo.proveedor.dto.VentaRequest;
+import com.ejemplo.proveedor.dto.VentaReporteResponse;
 import com.ejemplo.proveedor.dto.VentaResponse;
 import com.ejemplo.proveedor.model.Cliente;
 import com.ejemplo.proveedor.model.Producto;
@@ -11,6 +12,7 @@ import com.ejemplo.proveedor.model.VentaDetalle;
 import com.ejemplo.proveedor.repository.VentaRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +29,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class VentaService {
 
   private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999999.99");
+  private static final BigDecimal IVA_FACTOR = new BigDecimal("1.16");
+  private static final BigDecimal IVA_RATE = new BigDecimal("0.16");
   private static final String PAYMENT_CASH = "Pesos";
   private static final String PAYMENT_CREDIT_CARD = "Tarjeta Credito";
 
@@ -42,6 +46,28 @@ public class VentaService {
   @Transactional(readOnly = true)
   public List<VentaResponse> listar() {
     return repository.findAll().stream().map(this::toResponse).toList();
+  }
+
+  @Transactional(readOnly = true)
+  public List<VentaReporteResponse> generarReporte(
+      LocalDate fechaInicio,
+      LocalDate fechaFin,
+      Long clienteId,
+      Long proveedorId) {
+    if (fechaInicio == null || fechaFin == null) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Debes indicar la fecha inicial y la fecha final");
+    }
+    if (fechaInicio.isAfter(fechaFin)) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "La fecha inicial no puede ser posterior a la fecha final");
+    }
+
+    return repository.generarReporte(
+        fechaInicio.atStartOfDay(),
+        fechaFin.plusDays(1).atStartOfDay(),
+        clienteId,
+        proveedorId);
   }
 
   @Transactional(readOnly = true)
@@ -80,7 +106,7 @@ public class VentaService {
         .toList();
     BigDecimal subtotal = BigDecimal.ZERO.setScale(2);
     BigDecimal descuentoDetalles = BigDecimal.ZERO.setScale(2);
-    BigDecimal iva = BigDecimal.ZERO.setScale(2);
+    BigDecimal importeTotalConIva = BigDecimal.ZERO.setScale(2);
     for (VentaDetalle detalle : detalles) {
       BigDecimal importe = BigDecimal.valueOf(detalle.getCantidad())
           .multiply(detalle.getPrecioUnitario())
@@ -91,26 +117,26 @@ public class VentaService {
       }
       subtotal = subtotal.add(importe);
       descuentoDetalles = descuentoDetalles.add(detalle.getDescuento());
-      iva = iva.add(importe.subtract(detalle.getDescuento())
-          .multiply(new BigDecimal("0.16"))
-          .setScale(2, RoundingMode.HALF_UP));
+      importeTotalConIva = importeTotalConIva.add(importeLineaConIva(
+          detalle.getCantidad(), detalle.getPrecioUnitario()));
     }
 
     BigDecimal descuentoVenta = request.descuento() == null
         ? BigDecimal.ZERO.setScale(2)
         : request.descuento().setScale(2, RoundingMode.HALF_UP);
     BigDecimal descuento = descuentoVenta.add(descuentoDetalles).setScale(2, RoundingMode.HALF_UP);
-    iva = iva.setScale(2, RoundingMode.HALF_UP);
+    BigDecimal iva = calcularIvaSobreImporteConIva(importeTotalConIva);
     if (descuento.compareTo(subtotal) > 0) {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "El descuento no puede exceder el subtotal");
     }
-    BigDecimal total = subtotal.subtract(descuento).add(iva).setScale(2, RoundingMode.HALF_UP);
+    BigDecimal total = redondearTotalArriba(subtotal.subtract(descuento).add(iva));
 
     PagoVenta pago = calcularPago(
         total, request.montoRecibido(), request.tipoMoneda());
 
     if (subtotal.compareTo(MAX_AMOUNT) > 0
+        || importeTotalConIva.compareTo(MAX_AMOUNT) > 0
         || descuento.compareTo(MAX_AMOUNT) > 0
         || iva.compareTo(MAX_AMOUNT) > 0
         || total.compareTo(MAX_AMOUNT) > 0
@@ -135,6 +161,26 @@ public class VentaService {
     venta.setUsuarioAuditoria(usuarioAutenticado());
     venta.setQrCode(request.qrCode());
     venta.reemplazarDetalles(detalles);
+  }
+
+  static BigDecimal importeLineaConIva(int cantidad, BigDecimal precioUnitario) {
+    BigDecimal precioConIva = precioUnitario.multiply(IVA_FACTOR)
+        .setScale(2, RoundingMode.HALF_UP)
+        .setScale(0, RoundingMode.CEILING);
+    return precioConIva.multiply(BigDecimal.valueOf(cantidad))
+        .setScale(2, RoundingMode.HALF_UP)
+        .setScale(0, RoundingMode.CEILING)
+        .setScale(2);
+  }
+
+  static BigDecimal redondearTotalArriba(BigDecimal total) {
+    return total.setScale(2, RoundingMode.HALF_UP)
+        .setScale(0, RoundingMode.CEILING)
+        .setScale(2);
+  }
+
+  static BigDecimal calcularIvaSobreImporteConIva(BigDecimal importeTotalConIva) {
+    return importeTotalConIva.multiply(IVA_RATE).setScale(2, RoundingMode.HALF_UP);
   }
 
   private VentaDetalle toDetalle(VentaDetalleRequest request) {

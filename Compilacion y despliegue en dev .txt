@@ -5,6 +5,7 @@ docker compose down
 
 Shell
 # Reconstruir backend
+./mvnw clean package -DskipTests
 mvn clean package -DskipTests
  
 # Reconstruir imagen

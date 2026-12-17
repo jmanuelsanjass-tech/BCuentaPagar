@@ -42,7 +42,7 @@ flowchart TD
 
 | Layer | Technology | Version | Purpose |
 |---|---|---|---|
-| Lenguaje y runtime | Java | 21 | Ejecucion de la aplicacion |
+| Lenguaje y runtime | Java | 25 | Ejecucion de la aplicacion |
 | Framework | Spring Boot | 4.2.0-SNAPSHOT | Configuracion y ciclo de vida del backend |
 | API | Spring MVC | Gestion de versiones por Spring Boot | Exponer endpoints REST |
 | Seguridad | Spring Security | Gestion de versiones por Spring Boot | Autenticacion basada en sesion y control de acceso |

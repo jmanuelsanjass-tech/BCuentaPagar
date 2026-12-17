@@ -85,11 +85,20 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/ws", "/ws/**", "/ws-native").permitAll()
 
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
                         .requestMatchers("/api/bitacora/**").hasRole("ADMIN")
                         .requestMatchers("/api/roles/**").hasRole("ADMIN")
                         .requestMatchers("/api/ventas/**").hasAnyRole("ADMIN", "VENTAS")
+                        .requestMatchers("/api/cajas/**").hasAnyRole("ADMIN", "VENTAS")
+                        .requestMatchers("/api/conteos-denominacion/**").hasAnyRole("ADMIN", "VENTAS")
+                        .requestMatchers("/api/cortes-diarios/**").hasAnyRole("ADMIN", "VENTAS")
+                        .requestMatchers("/api/cortes-mensuales/**").hasAnyRole("ADMIN", "VENTAS")
+                        .requestMatchers("/api/turnos/**").hasAnyRole("ADMIN", "VENTAS")
+                        .requestMatchers("/api/movimientos-caja/**").hasAnyRole("ADMIN", "VENTAS")
+                        .requestMatchers("/api/cortes-semanales/**").hasAnyRole("ADMIN", "VENTAS")
+                        .requestMatchers("/api/asientos-correccion/**").hasAnyRole("ADMIN", "VENTAS")
                         .requestMatchers("/api/clientes/**").hasAnyRole("ADMIN", "VENTAS")
 
                         .requestMatchers(HttpMethod.GET, "/api/productos/**")
@@ -101,6 +110,7 @@ public class SecurityConfig {
                             "/api/atributo-valores/**", "/api/producto-variante-atributos/**",
                             "/api/proveedor-almacen/**")
                         .hasAnyRole("ADMIN", "INVENTARIOS")
+                        .requestMatchers("/api/universo/**").hasAnyRole("ADMIN", "INVENTARIOS")
 
                         .requestMatchers("/api/proveedores/**").hasAnyRole("ADMIN", "INVENTARIOS")
                         .requestMatchers("/api/cuentas-contables/**")

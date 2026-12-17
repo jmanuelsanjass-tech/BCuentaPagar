@@ -42,4 +42,23 @@ class VentaServiceTest {
     assertThrows(ResponseStatusException.class, () -> VentaService.calcularPago(
         new BigDecimal("84.50"), new BigDecimal("84.49"), "Pesos"));
   }
+
+  @Test
+  void calculaIvaSobreLaSumaDeImportesConIvaDeLaTabla() {
+    BigDecimal importeTotalConIva = VentaService.importeLineaConIva(
+        17, new BigDecimal("86.20"))
+        .add(VentaService.importeLineaConIva(17, new BigDecimal("0.86")));
+
+    assertEquals(new BigDecimal("1717.00"), importeTotalConIva);
+    assertEquals(
+        new BigDecimal("274.72"),
+        VentaService.calcularIvaSobreImporteConIva(importeTotalConIva));
+  }
+
+  @Test
+  void redondeaElTotalDeLaVentaHaciaArribaAlPesoSiguiente() {
+    assertEquals(
+        new BigDecimal("1717.00"),
+        VentaService.redondearTotalArriba(new BigDecimal("1716.97")));
+  }
 }

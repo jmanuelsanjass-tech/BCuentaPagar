@@ -1,9 +1,11 @@
 package com.ejemplo.proveedor.controller;
 
 import com.ejemplo.proveedor.dto.VentaRequest;
+import com.ejemplo.proveedor.dto.VentaReporteResponse;
 import com.ejemplo.proveedor.dto.VentaResponse;
 import com.ejemplo.proveedor.service.VentaService;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -29,6 +32,15 @@ public class VentaController {
   @GetMapping
   public List<VentaResponse> listar() {
     return service.listar();
+  }
+
+  @GetMapping("/reportes")
+  public List<VentaReporteResponse> generarReporte(
+      @RequestParam LocalDate fechaInicio,
+      @RequestParam LocalDate fechaFin,
+      @RequestParam(required = false) Long clienteId,
+      @RequestParam(required = false) Long proveedorId) {
+    return service.generarReporte(fechaInicio, fechaFin, clienteId, proveedorId);
   }
 
   @GetMapping("/{id}")

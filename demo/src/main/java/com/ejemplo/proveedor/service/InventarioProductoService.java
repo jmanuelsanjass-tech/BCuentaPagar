@@ -3,6 +3,7 @@ package com.ejemplo.proveedor.service;
 import com.ejemplo.proveedor.model.InventarioProducto;
 import com.ejemplo.proveedor.repository.InventarioProductoRepository;
 import com.ejemplo.proveedor.repository.ProveedorRepository;
+import java.math.BigDecimal;
 import org.springframework.beans.BeanUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -27,6 +28,8 @@ public class InventarioProductoService extends CrudService<InventarioProducto, L
     datos.setFechaRegistro(null);
     datos.setFechaAuditoria(null);
     if (datos.getStock() == null) datos.setStock(0);
+    if (datos.getStockMin() == null) datos.setStockMin(0);
+    if (datos.getCostoUnitario() == null) datos.setCostoUnitario(BigDecimal.ZERO);
     if (datos.getUnidadMedida() == null) datos.setUnidadMedida("PIEZA");
     if (datos.getEstado() == null) datos.setEstado("activo");
     if (datos.getActivo() == null) datos.setActivo(true);

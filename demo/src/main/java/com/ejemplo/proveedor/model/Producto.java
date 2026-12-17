@@ -61,8 +61,8 @@ public class Producto {
     @Transient
     private String categoria;
 
+    @Transient
     @Size(max = 100)
-    @Column(name = "marca", length = 100)
     private String marca;
 
     @NotNull(message = "El precio es obligatorio")
