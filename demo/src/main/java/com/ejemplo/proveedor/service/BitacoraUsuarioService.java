@@ -33,7 +33,8 @@ public class BitacoraUsuarioService {
     repository.save(evento);
   }
 
-  @Transactional(readOnly = true)
+  // @Transactional(readOnly = true)
+  @Transactional
   public List<BitacoraUsuarioResponse> listar(int limite) {
     int limiteSeguro = Math.max(1, Math.min(limite, 500));
     return repository.findAllByOrderByFechaEventoDesc(PageRequest.of(0, limiteSeguro)).stream()
