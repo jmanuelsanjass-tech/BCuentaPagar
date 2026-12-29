@@ -22,10 +22,13 @@ public class BancoService {
     this.repository = repository;
   }
 
-  @Transactional(readOnly = true)
-  public List<BancoResponse> listar() {
-    return repository.findAll().stream().map(this::toResponse).toList();
-  }
+@Transactional
+public List<BancoResponse> listar() {
+    return repository.findAll()
+        .stream()
+        .map(this::toResponse)
+        .toList();
+}
 
   @Transactional(readOnly = true)
   public Optional<BancoResponse> obtener(UUID id) {
