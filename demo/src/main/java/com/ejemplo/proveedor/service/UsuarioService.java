@@ -1,5 +1,6 @@
 package com.ejemplo.proveedor.service;
 
+import com.ejemplo.proveedor.dto.BancoResponse;
 import com.ejemplo.proveedor.dto.RolResponse;
 import com.ejemplo.proveedor.dto.UsuarioCreateRequest;
 import com.ejemplo.proveedor.dto.UsuarioResponse;
@@ -48,10 +49,22 @@ public class UsuarioService {
     this.bitacora = bitacora;
   }
 
-  @Transactional(readOnly = true)
-  public List<UsuarioResponse> listar() {
-    return usuarioRepository.findAll().stream().map(this::toResponse).toList();
-  }
+  // @Transactional(readOnly = true)
+  // public List<UsuarioResponse> listar() {
+  //   return usuarioRepository.findAll().stream().map(this::toResponse).toList();
+  // }
+
+@Transactional
+public List<UsuarioResponse> listar() {
+    return usuarioRepository.findAll()
+        .stream()
+        .map(this::toResponse)
+        .toList();
+}
+
+
+
+
 
   @Transactional(readOnly = true)
   public Optional<UsuarioResponse> obtener(Long id) {
